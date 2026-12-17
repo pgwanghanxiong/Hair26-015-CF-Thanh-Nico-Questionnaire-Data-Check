@@ -2,11 +2,14 @@
 
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class CheckRequest(BaseModel):
-    data: list[dict[str, Any]]
+    data: list[dict[str, Any]] = Field(examples=[[{
+        "1_Study": "Demo", "2_Respondent Serial Number": "001", "3_Day": 1,
+        "4_Leg": "A", "5_Dqs": "Q1", "6_Value": 5,
+    }]])
     rule_list: list[str] | None = None
 
 
