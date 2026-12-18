@@ -255,7 +255,7 @@ Open `/docs` → **Analysis** → **Try it out**. Upload [analysis_sample.csv](d
 curl.exe -f -F "file=@data_example\analysis_sample.csv;type=text/csv" "http://127.0.0.1:8000/analysis" -o questionnaire_analysis.xlsx
 ```
 
-Upload a UTF-8 CSV (optional BOM). Use wide format with `2_Respondent Serial Number` and `4_Leg` first, followed by `Day{number}_{question}` metrics, or the six-column long format in section 3 with one study per file. At least two products are required; leading zeros in IDs are preserved. The workbook contains `descriptive_statistics` and `significance_tests`; the `X-Experiment-Type` response header identifies the selected design. Invalid input returns 400; files over 5 MiB return 413.
+Upload a UTF-8 CSV (optional BOM). Use wide format with `2_Respondent Serial Number` and `4_Leg` first, followed by `Day{number}_{question}` metrics, or the six-column long format in section 3 with one study per file. At least two products are required; leading zeros in IDs are preserved. The workbook contains `descriptive_statistics` and `significance_tests`; the `X-Experiment-Type` response header identifies the selected design. Invalid input returns 400.
 
 The endpoint does not generate business reports or database exports. With the server running, use `.\.venv\Scripts\python.exe tests\smoke_analysis.py` to check the endpoints.
 

@@ -10,7 +10,6 @@ from .analysis import analyze_csv
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Analysis"])
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-MAX_CSV_BYTES = 5 * 1024 * 1024
 
 
 @router.post(
@@ -26,11 +25,10 @@ MAX_CSV_BYTES = 5 * 1024 * 1024
             }}},
         },
         400: {"description": "CSV 编码、结构或数据不符合要求。"},
-        413: {"description": "CSV 文件超过 5 MiB。"},
     },
 )
 def analyze_questionnaire(
-    file: Annotated[UploadFile, File(description="UTF-8 CSV（可带 BOM），最大 5 MiB。")],
+    file: Annotated[UploadFile, File(description="UTF-8 CSV（可带 BOM）。")],
 ) -> Response:
     """在 Swagger 点击 **Try it out**，选择 CSV 文件并执行。
 
@@ -47,8 +45,6 @@ def analyze_questionnaire(
       `significance_tests`（`dq`、`T1`、`T2`、`P_value`）。
     """
     logger.info("[ANALYSIS] API called")
-    if file.size is not None and file.size > MAX_CSV_BYTES:
-        raise HTTPException(status_code=413, detail="CSV must not exceed 5 MiB.")
     try:
         experiment_type, workbook = analyze_csv(file.file)
     except ValueError as exc:

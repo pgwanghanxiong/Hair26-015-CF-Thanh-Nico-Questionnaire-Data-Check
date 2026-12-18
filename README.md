@@ -231,7 +231,7 @@ CSV 使用 pandas 自动推断类型，纯数字形式的 ID 可能丢失前导�
 curl.exe -f -F "file=@data_example\analysis_sample.csv;type=text/csv" "http://127.0.0.1:8000/analysis" -o questionnaire_analysis.xlsx
 ```
 
-支持 UTF-8（可带 BOM）的分析宽表（首两列为 `2_Respondent Serial Number`、`4_Leg`，其余为 `Day{数字}_{题名}`）以及第 3 节的六列长表（每次仅一个 Study）。至少需要两个产品；受试者 ID 保留前导零。结果包含 `descriptive_statistics` 和 `significance_tests`，响应头 `X-Experiment-Type` 标注统计设计。无效数据返回 400，文件超过 5 MiB 返回 413。
+支持 UTF-8（可带 BOM）的分析宽表（首两列为 `2_Respondent Serial Number`、`4_Leg`，其余为 `Day{数字}_{题名}`）以及第 3 节的六列长表（每次仅一个 Study）。至少需要两个产品；受试者 ID 保留前导零。结果包含 `descriptive_statistics` 和 `significance_tests`，响应头 `X-Experiment-Type` 标注统计设计。无效数据返回 400。
 
 本接口返回统计工作簿，不生成商业报表或数据库导出。启动后可运行 `.\.venv\Scripts\python.exe tests\smoke_analysis.py` 验证接口。
 
