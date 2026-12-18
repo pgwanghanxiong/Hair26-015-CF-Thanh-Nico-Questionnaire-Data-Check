@@ -1,11 +1,13 @@
 """HTTP interface for questionnaire analysis."""
 
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 
 from .analysis import analyze_csv
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Analysis"])
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 MAX_CSV_BYTES = 5 * 1024 * 1024
@@ -44,6 +46,7 @@ def analyze_questionnaire(
     - 下载的 Excel 含 `descriptive_statistics`（各题各产品均值）和
       `significance_tests`（`dq`、`T1`、`T2`、`P_value`）。
     """
+    logger.info("[ANALYSIS] API called")
     if file.size is not None and file.size > MAX_CSV_BYTES:
         raise HTTPException(status_code=413, detail="CSV must not exceed 5 MiB.")
     try:

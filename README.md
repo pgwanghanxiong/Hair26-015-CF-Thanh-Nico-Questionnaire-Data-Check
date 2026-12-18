@@ -90,10 +90,10 @@ py -3.13 -m venv .venv
 ### 启动 API
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe main.py
 ```
 
-开发时可加 `--reload`。访问：
+访问：
 
 - Swagger 文档：`http://127.0.0.1:8000/docs`
 - OpenAPI 定义：`http://127.0.0.1:8000/openapi.json`

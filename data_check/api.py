@@ -1,5 +1,6 @@
 """FastAPI 接口。"""
 
+import logging
 from io import BytesIO
 from typing import Annotated
 
@@ -10,6 +11,7 @@ from data_check.core import run_check
 from data_check.rule_registry import RuleResult as RuleResultData
 from data_check.schemas import CheckRequest, RuleResult
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Check"])
 
 
@@ -19,6 +21,7 @@ def check_json(request: CheckRequest) -> list[RuleResultData]:
 
     返回结构及规则结果；HTTP 200 不代表所有规则通过，请检查各项 `passed`。
     """
+    logger.info("[CHECK-JSON] API called")
     try:
         return run_check(request.data, request.rule_list)
     except ValueError as exc:
@@ -42,6 +45,7 @@ async def check_csv(
 
     返回结构及规则结果；HTTP 200 不代表所有规则通过，请检查各项 `passed`。
     """
+    logger.info("[CHECK-CSV] API called")
     content = await request.body()
     try:
         dataframe = pd.read_csv(BytesIO(content), encoding="utf-8-sig")

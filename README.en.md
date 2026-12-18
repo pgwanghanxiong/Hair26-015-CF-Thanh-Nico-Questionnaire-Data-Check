@@ -98,10 +98,10 @@ Analysis accepts CSV uploads and returns Excel downloads. It does not accept Exc
 ### Start the API
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe main.py
 ```
 
-Add `--reload` for development. Open:
+Open:
 
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - OpenAPI schema: `http://127.0.0.1:8000/openapi.json`
