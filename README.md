@@ -1,6 +1,6 @@
-# Data Check
+# Questionnaire Data API
 
-使用 pandas 实现的问卷数据校验工具，支持本地函数调用和 FastAPI 接口。
+使用 pandas 实现的问卷数据校验和统计分析工具，通过同一个 FastAPI 应用提供接口。
 业务规则、执行入口和 Web 接口相互分离，通过装饰器注册规则。
 
 ## 1. 目录结构与文件职责
@@ -9,15 +9,23 @@
 项目根目录/
 ├── README.md
 ├── requirements.txt              # API 和规则执行所需的直接依赖
-├── requirements-dev.txt          # 运行依赖和 pytest
+├── main.py                       # 注册 Check 和 Analysis 路由
+├── data_analysis/
+│   ├── api.py                    # Analysis 路由
+│   ├── analysis.py               # 方法分流、统计和 Excel 导出
+│   ├── input_schema.py           # CSV 解析、校验和长表转换
+│   └── algorithms/              # 独立、配对和混合设计
+├── tests/
+│   ├── smoke_analysis.py         # HTTP 冒烟测试
+│   ├── test_rules.py             # 规则测试，部分仍使用旧规则断言
+│   └── test_schema.py            # 输入结构校验测试
 ├── data_check/
 │   ├── __init__.py               # Python 包入口
 │   ├── schemas.py                # Pydantic 请求、响应模型
 │   ├── rule_registry.py          # 注册装饰器、规则映射和结果类型
 │   ├── core.py                   # 输入结构校验和规则执行入口
-│   ├── api/
-│   │   └── main.py               # FastAPI 应用和 JSON、CSV 接口
-│   ├── rules/
+│   ├── api.py                    # Check 的 JSON、CSV 路由
+│   └── rules/
 │   │   ├── __init__.py           # 导入规则模块，触发注册
 │   │   ├── rule_001_missing.py   # 问题记录和答案缺失检查
 │   │   ├── rule_002_mean.py      # flatliners 标准差检查
@@ -29,10 +37,8 @@
 │   │   ├── rule_008_placeholder.py
 │   │   ├── rule_009_placeholder.py
 │   │   └── rule_010_placeholder.py
-│   └── tests/
-│       ├── test_rules.py         # 规则测试，部分仍使用旧规则断言
-│       └── test_schema.py        # 输入结构校验测试
 └── data_example/
+    ├── analysis_sample.csv               # 可直接上传到 /analysis
     ├── data_example_imput.xlsx           # 输入模板参考
     └── rule_001_simulated_input.xlsx     # 人工构造的缺失数据
 ```
@@ -75,20 +81,19 @@ py -3.13 -m venv .venv
 开发和测试环境使用：
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest data_check\tests -q
+.\.venv\Scripts\python.exe -m pip install pytest
+.\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
-读取 Excel 的可选功能需要另行安装 `openpyxl`；JSON、CSV API 本身不需要。
-本项目目前没有 Excel 上传接口。
+分析接口上传 CSV，下载 Excel；不接收 Excel 作为输入。
 
 ### 启动 API
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn data_check.api.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe main.py
 ```
 
-开发时可加 `--reload`。访问：
+访问：
 
 - Swagger 文档：`http://127.0.0.1:8000/docs`
 - OpenAPI 定义：`http://127.0.0.1:8000/openapi.json`
@@ -217,6 +222,18 @@ CSV 使用 pandas 自动推断类型，纯数字形式的 ID 可能丢失前导�
 | 单条规则内部异常 | 包装成规则失败结果，详细异常写入日志 |
 
 检查结果仅返回给调用方，不自动写入结果文件。
+
+### POST /analysis：上传 CSV，下载 Excel
+
+打开 `/docs` → **Analysis** → **Try it out**，上传 [analysis_sample.csv](data_example/analysis_sample.csv) 后点击 **Execute**，从响应下载 `questionnaire_analysis.xlsx`。
+
+```powershell
+curl.exe -f -F "file=@data_example\analysis_sample.csv;type=text/csv" "http://127.0.0.1:8000/analysis" -o questionnaire_analysis.xlsx
+```
+
+支持 UTF-8（可带 BOM）的分析宽表（首两列为 `2_Respondent Serial Number`、`4_Leg`，其余为 `Day{数字}_{题名}`）以及第 3 节的六列长表（每次仅一个 Study）。至少需要两个产品；受试者 ID 保留前导零。结果包含 `descriptive_statistics` 和 `significance_tests`，响应头 `X-Experiment-Type` 标注统计设计。无效数据返回 400。
+
+本接口返回统计工作簿，不生成商业报表或数据库导出。启动后可运行 `.\.venv\Scripts\python.exe tests\smoke_analysis.py` 验证接口。
 
 ## 5. 恢复与测试状态
 

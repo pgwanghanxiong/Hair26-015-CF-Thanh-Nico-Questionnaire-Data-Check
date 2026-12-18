@@ -1,7 +1,7 @@
-# Data Check
+# Questionnaire Data API
 
-A pandas-based questionnaire data validation tool with a local Python interface
-and a FastAPI service. Business rules, orchestration, and HTTP endpoints are
+A pandas-based questionnaire validation and analysis tool with a local Python
+interface and a FastAPI app. Business rules, orchestration, and HTTP endpoints are
 separated. Rules are registered using decorators.
 
 For the Chinese documentation, see [README.md](README.md).
@@ -13,15 +13,23 @@ Project root/
 |-- README.md
 |-- README.en.md
 |-- requirements.txt               # Direct runtime dependencies
-|-- requirements-dev.txt           # Runtime dependencies and pytest
+|-- main.py                        # Registers Check and Analysis routes
+|-- data_analysis/
+|   |-- api.py                     # Analysis route
+|   |-- analysis.py                # Method selection, statistics and Excel export
+|   |-- input_schema.py            # CSV parsing, validation and long-format conversion
+|   `-- algorithms/               # Independent, paired and mixed designs
+|-- tests/
+|   |-- smoke_analysis.py          # HTTP smoke test
+|   |-- test_rules.py              # Includes some outdated rule assertions
+|   `-- test_schema.py             # Input schema validation tests
 |-- data_check/
 |   |-- __init__.py                # Python package initializer
 |   |-- schemas.py                 # Pydantic request and response models
 |   |-- rule_registry.py           # Registration decorator, registry, result type
 |   |-- core.py                    # Input validation and rule execution
-|   |-- api/
-|   |   `-- main.py                # FastAPI application and HTTP endpoints
-|   |-- rules/
+|   |-- api.py                     # Check routes for JSON and CSV
+|   `-- rules/
 |   |   |-- __init__.py            # Imports rule modules to register them
 |   |   |-- rule_001_missing.py    # Missing question records and empty answers
 |   |   |-- rule_002_mean.py       # Flatliners standard deviation check
@@ -33,10 +41,8 @@ Project root/
 |   |   |-- rule_008_placeholder.py
 |   |   |-- rule_009_placeholder.py
 |   |   `-- rule_010_placeholder.py
-|   `-- tests/
-|       |-- test_rules.py          # Includes some outdated rule assertions
-|       `-- test_schema.py         # Input schema validation tests
 `-- data_example/
+    |-- analysis_sample.csv               # Ready to upload to /analysis
     |-- data_example_imput.xlsx           # Reference input template
     `-- rule_001_simulated_input.xlsx     # Simulated missing-data example
 ```
@@ -83,20 +89,19 @@ Python explicitly, so activation is optional:
 For development and testing:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest data_check\tests -q
+.\.venv\Scripts\python.exe -m pip install pytest
+.\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
-Reading Excel files separately requires the optional `openpyxl` package. It is
-not required by the JSON or CSV endpoints, and there is no Excel upload endpoint.
+Analysis accepts CSV uploads and returns Excel downloads. It does not accept Excel input.
 
 ### Start the API
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn data_check.api.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe main.py
 ```
 
-Add `--reload` for development. Open:
+Open:
 
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - OpenAPI schema: `http://127.0.0.1:8000/openapi.json`
@@ -241,6 +246,18 @@ whether validation succeeded.
 Results are returned to the caller and are not automatically saved to a file.
 Some existing schema and error messages remain in Chinese; this English document
 does not change application localization.
+
+### POST /analysis: CSV upload and Excel download
+
+Open `/docs` → **Analysis** → **Try it out**. Upload [analysis_sample.csv](data_example/analysis_sample.csv), click **Execute**, and download `questionnaire_analysis.xlsx`.
+
+```powershell
+curl.exe -f -F "file=@data_example\analysis_sample.csv;type=text/csv" "http://127.0.0.1:8000/analysis" -o questionnaire_analysis.xlsx
+```
+
+Upload a UTF-8 CSV (optional BOM). Use wide format with `2_Respondent Serial Number` and `4_Leg` first, followed by `Day{number}_{question}` metrics, or the six-column long format in section 3 with one study per file. At least two products are required; leading zeros in IDs are preserved. The workbook contains `descriptive_statistics` and `significance_tests`; the `X-Experiment-Type` response header identifies the selected design. Invalid input returns 400.
+
+The endpoint does not generate business reports or database exports. With the server running, use `.\.venv\Scripts\python.exe tests\smoke_analysis.py` to check the endpoints.
 
 ## 5. Source Recovery and Test Status
 
